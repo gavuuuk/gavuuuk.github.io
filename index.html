@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Артбук Даки</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&amp;family=Nunito:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--desk:#1d2340;--paper:#f6f0e2;--ink:#2f2a26;--soft:#7a7065;--mark:#b4483c;--line:#d8ccb4}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#3a3563,var(--desk) 70%) fixed var(--desk);color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-serif}
+button,input,select{font:inherit;color:var(--ink)}
+button,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;max-width:100%}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px}
+h1{font:700 34px Caveat,cursive;color:var(--paper);margin:0 12px 0 0}
+</style>
+<style>
+#garland{position:relative;height:46px;overflow:hidden;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 4Q60 36 120 4' fill='none' stroke='%238a8fa8' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x}
+#garland i{position:absolute;width:11px;height:16px;margin-left:-5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 10px 3px var(--c);animation:twinkle 2.4s ease-in-out infinite alternate}
+#garland i::before{content:"";position:absolute;left:3px;top:-3px;width:5px;height:4px;background:#8a8fa8}
+@keyframes twinkle{from{opacity:1}to{opacity:.35;box-shadow:0 0 2px 0 var(--c)}}
+</style>
+<div id="garland" aria-hidden="true"></div>
+<header>
+  <h1>Артбук Даки</h1>
+  <select id="fy" aria-label="Год"></select>
+  <select id="fu" aria-label="Вселенная"></select>
+  <select id="fc" aria-label="Персонаж"></select>
+  <select id="fp" aria-label="Пейринг"></select>
+  <button id="addBtn" hidden="">+ Добавить рисунки</button>
+  <button id="exportBtn" hidden="">Скачать сайт</button>
+  <button id="importBtn" hidden="">Открыть архив</button>
+  <input type="file" id="zipIn" accept=".zip" hidden="">
+</header>
+<style>
+main{max-width:1000px;margin:0 auto;padding:0 12px 20px}
+#ribbon{position:relative;z-index:3;width:fit-content;max-width:90%;margin:0 auto -14px;background:var(--mark);color:#fff;font:700 23px/1.2 Caveat,cursive;text-align:center;padding:8px 26px 20px;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 11px),0 100%)}
+#book{position:relative;display:grid;grid-template-columns:1fr 1fr;perspective:1800px;touch-action:pan-y}
+.page{position:relative;height:min(68vh,640px);min-height:380px;min-width:0;background:var(--paper);padding:30px 22px 14px;display:flex;flex-direction:column;align-items:center;box-shadow:0 10px 24px #0005}
+.page.l{border-radius:10px 0 0 10px;background-image:linear-gradient(270deg,#0000001f,#0000 9%);}
+.page.r{border-radius:0 10px 10px 0;background-image:linear-gradient(90deg,#0000001f,#0000 9%);}
+.pic{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.pic img{max-width:100%;max-height:100%;object-fit:contain;border:7px solid #fff;box-shadow:0 2px 8px #0003;cursor:zoom-in}
+.ph{width:75%;height:75%;border:2px dashed var(--line);display:grid;place-items:center;color:var(--soft);text-align:center;padding:12px}
+.cap{font:700 25px/1.15 Caveat,cursive;margin-top:10px;text-align:center}
+.meta{font-size:13px;color:var(--soft);text-align:center}
+.edit{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 8px}
+.cover,.leaf{position:absolute;top:0;height:100%;width:50%;pointer-events:none}
+.cover{z-index:1}.leaf{z-index:2;transform-style:preserve-3d}
+.face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.face>.page,.cover>.page{height:100%;min-height:0}
+.back{transform:rotateY(180deg)}
+nav{display:flex;gap:14px;justify-content:center;align-items:center;color:var(--paper);margin-top:14px}
+#status{color:var(--paper);text-align:center;min-height:1.4em}
+@media(max-width:700px){#book{grid-template-columns:1fr}.page,.page.l,.page.r{border-radius:10px}.cover,.leaf{width:100%}}
+</style>
+<main>
+  <div id="ribbon">Открываю…</div>
+  <div id="book"></div>
+  <nav><button id="prev">← Назад</button><span id="num"></span><button id="next">Вперёд →</button></nav>
+  <p id="status" role="status"></p>
+</main>
+<style>
+dialog{background:var(--paper);color:var(--ink);border:0;border-radius:12px;padding:20px;width:min(440px,94vw)}
+dialog::backdrop{background:#000a}
+dialog h2{font:700 28px Caveat,cursive;margin:0 0 8px}
+dialog label{display:block;margin-bottom:10px;font-weight:700}
+dialog input{display:block;width:100%;margin-top:3px;padding:7px;border:1px solid var(--line);border-radius:6px;background:#fff;font-weight:400}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+fieldset{border:0;padding:0;margin:0 0 12px;min-width:0}
+legend{font-weight:700;padding:0;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:4px 11px;border-radius:20px;background:#fff}
+.chips button[aria-pressed=true]{background:var(--mark);border-color:var(--mark);color:#fff}
+.chips .new{border-style:dashed;background:none}
+.adder input{flex:1;min-width:150px;width:auto;margin:0}
+.hint{width:100%}
+#zoom{width:auto;max-width:96vw;padding:8px}
+#zoom img{display:block;max-width:92vw;max-height:88vh;cursor:zoom-out}
+</style>
+<dialog id="form">
+  <form id="f">
+    <h2 id="ftitle"></h2>
+    <label id="filesL">Файлы (можно сразу много)<input type="file" id="files" accept="image/*" multiple=""></label>
+    <label id="nameL">Название (необязательно)<input id="name"></label>
+    <div id="pickers"></div>
+    <p id="fstatus" role="status"></p>
+    <div class="row">
+      <button type="submit" id="save">Сохранить</button>
+      <button type="button" id="cancel">Закрыть</button>
+      <button type="button" id="del">Удалить рисунок</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="zoom"><img id="zimg" alt=""></dialog>
+<script src="data.js"></script>
+<script>
+const EDITOR=false;
+// Копия страницы до того, как скрипт что-то в неё добавит: из неё делается index.html сайта
+const SOURCE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=id=>document.getElementById(id);
+let db=null,assets=null,canEdit=false,arts=[],list=[],pos=0,editing=null,busy=false,armed=false,loaded=false;
+const per=()=>matchMedia('(max-width:700px)').matches?1:2;
+const uniq=a=>[...new Set(a)].sort((x,y)=>String(x).localeCompare(String(y),'ru',{numeric:true}));
+const normPair=s=>s.split(/\s*[×\/]\s*|\s+[xXхХ]\s+/).map(x=>x.trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ru')).join(' × ');
+const filters=[['fy','Все годы',a=>[a.year]],['fu','Все вселенные',a=>[a.universe]],['fc','Все персонажи',a=>a.chars||[]],['fp','Все пейринги',a=>a.pairs||[]]];
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function fillFilters(){
+  for(const [id,all,get] of filters){
+    const s=$(id),old=s.value,vals=uniq(arts.flatMap(get));
+    s.replaceChildren(new Option(all,''),...vals.map(v=>new Option(v,v)));
+    s.value=vals.includes(old)?old:'';
+  }
+}
+function apply(){
+  const key=a=>[a.year,a.universe,(a.pairs||[])[0]||(a.chars||[])[0]||''].join('\u0001');
+  list=arts.filter(a=>filters.every(([id,,get])=>!$(id).value||get(a).includes($(id).value)))
+    .sort((a,b)=>key(a).localeCompare(key(b),'ru',{numeric:true})||a.created-b.created);
+  render();
+}
+function render(){
+  const n=per();
+  pos=Math.max(0,Math.min(pos,list.length-1));pos-=pos%n;
+  const book=$('book'),shown=list.slice(pos,pos+n);
+  book.replaceChildren();
+  for(let i=0;i<n;i++){
+    const p=el('div',n===2&&i===0?'page l':'page r'),a=shown[i],pic=el('div','pic');p.append(pic);
+    if(a){
+      const img=el('img');img.src=srcOf(a.asset);img.alt=a.name||'Рисунок';
+      img.onclick=()=>{$('zimg').src=img.src;$('zoom').showModal()};
+      pic.append(img);
+      if(a.name)p.append(el('div','cap',a.name));
+      p.append(el('div','meta',[a.year+' год',a.universe,...(a.chars||[]),...(a.pairs||[])].join(' · ')));
+      if(canEdit){const b=el('button','edit','Изменить');b.onclick=()=>openForm(a);p.append(b)}
+    }else if(!arts.length){
+      pic.append(el('div','ph',!loaded?'Открываю…':canEdit?'Пример страницы: здесь будет ваш рисунок. Нажмите «+ Добавить рисунки».':'Пример страницы: здесь появятся рисунки.'));
+    }else if(!list.length&&i===0){
+      pic.append(el('div','ph','С такими фильтрами рисунков нет'));
+    }
+    book.append(p);
+  }
+  const a=shown[0];
+  const parts=[];
+  if(a){
+    parts.push(a.year+' год',a.universe);
+    const who=$('fp').value||$('fc').value||((a.pairs||[]).length?a.pairs.join(', '):(a.chars||[]).join(', '));
+    if(who)parts.push(who);
+  }
+  $('ribbon').textContent=parts.join(' · ')||(loaded?'Скетчбук':'Открываю…');
+  $('num').textContent=list.length?`${pos+1}${shown.length>1?'–'+(pos+shown.length):''} из ${list.length}`:'';
+  $('prev').disabled=pos<=0;$('next').disabled=pos+n>=list.length;
+}
+let turning=false;
+function turn(d){if(turning)return;const t=pos+d*per();if(t<0||t>=list.length)return;pos=t;
+  const book=$('book'),old=[...book.querySelectorAll(':scope>.page')].map(p=>p.cloneNode(true));
+  render();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const fresh=[...book.querySelectorAll(':scope>.page')],two=per()===2,fwd=d>0;
+  // Поворачивается лист вокруг корешка: вперёд — правый налево, назад — левый направо
+  const from=two&&fwd?1:0,to=two&&!fwd?1:0;
+  const leaf=el('div','leaf'),front=el('div','face'),back=el('div','face back');
+  front.append(old[from]);
+  back.append(two?fresh[to].cloneNode(true):el('div','page'));
+  leaf.append(front,back);
+  leaf.style.left=two&&fwd?'50%':'0';
+  leaf.style.transformOrigin=fwd?'left center':'right center';
+  const parts=[leaf];
+  if(two){const cover=el('div','cover');cover.style.left=fwd?'0':'50%';cover.append(old[to]);parts.push(cover)}
+  book.append(...parts);
+  turning=true;
+  leaf.animate([{transform:'rotateY(0deg)'},{transform:`rotateY(${fwd?-180:180}deg)`}],{duration:700,easing:'ease-in-out',fill:'forwards'})
+    .finished.catch(()=>{}).then(()=>{parts.forEach(p=>p.remove());turning=false});
+}
+$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')turn(-1);if(e.key==='ArrowRight')turn(1)});
+let sx=null;
+$('book').addEventListener('pointerdown',e=>sx=e.clientX);
+$('book').addEventListener('pointerup',e=>{if(sx!=null&&Math.abs(e.clientX-sx)>50)turn(e.clientX<sx?1:-1);sx=null});
+for(const [id] of filters)$(id).onchange=()=>{pos=0;apply()};
+matchMedia('(max-width:700px)').addEventListener('change',()=>render());
+$('zoom').onclick=()=>$('zoom').close();
+
+// Выбор из имеющихся разделов или создание нового
+const fields=[
+  {k:'year',title:'Год',add:'+ Новый год',ph:'2027',one:true,i:0},
+  {k:'uni',title:'Вселенная',add:'+ Новая вселенная',ph:'Название вселенной',one:true,i:1},
+  {k:'chars',title:'Персонажи',add:'+ Новый персонаж',ph:'Имя персонажа',i:2},
+  {k:'pairs',title:'Пейринги',add:'+ Новый пейринг',ph:'Имя × Имя',i:3}];
+let sel={};
+const existing=f=>uniq(arts.flatMap(filters[f.i][2]));
+const norm=v=>v.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim();
+function distance(a,b){
+  const d=Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[a.length][b.length];
+}
+const similar=(v,all)=>all.find(x=>distance(norm(v),norm(x))<=(v.length>6?2:v.length>2?1:0));
+function pick(f,v){
+  if(f.one)sel[f.k].clear();
+  sel[f.k].add(v);drawPicker(f);
+}
+function drawPicker(f){
+  const box=$('pick-'+f.k),chips=el('div','chips'),adder=el('div','row adder'),hint=el('div','hint');
+  for(const v of uniq([...existing(f),...sel[f.k]])){
+    const b=el('button','',v);b.type='button';b.setAttribute('aria-pressed',sel[f.k].has(v));
+    b.onclick=()=>{if(sel[f.k].has(v))sel[f.k].delete(v);else{if(f.one)sel[f.k].clear();sel[f.k].add(v)}drawPicker(f)};
+    chips.append(b);
+  }
+  const plus=el('button','new',f.add);plus.type='button';chips.append(plus);
+  const input=el('input'),ok=el('button','','Создать');
+  input.placeholder=f.ph;input.setAttribute('aria-label',f.add.slice(2));ok.type='button';
+  if(f.k==='year')input.inputMode='numeric';
+  adder.hidden=true;adder.append(input,ok,hint);
+  plus.onclick=()=>{adder.hidden=false;input.focus()};
+  input.oninput=()=>hint.replaceChildren();
+  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok.click()}};
+  ok.onclick=()=>{
+    let v=input.value.trim().replace(/\s+/g,' ');
+    hint.replaceChildren();
+    if(!v)return;
+    if(f.k==='year'&&!/^(19|20)\d\d$/.test(v))return hint.append('Напишите год четырьмя цифрами.');
+    const all=uniq([...existing(f),...sel[f.k]]);
+    let guess;
+    if(f.k==='pairs'){
+      const names=normPair(v).split(' × ');
+      if(names.length<2)return hint.append('Напишите два имени через «×», «x» или «/».');
+      const chars=uniq([...existing(fields[2]),...sel.chars]);
+      const exact=n=>chars.find(c=>norm(c)===norm(n))||n;
+      v=normPair(names.map(exact).join(' × '));
+      const fixed=normPair(names.map(n=>similar(n,chars)||n).join(' × '));
+      if(norm(fixed)!==norm(v))guess=fixed;
+    }
+    const same=all.find(x=>norm(x)===norm(v));
+    if(same)return pick(f,same);
+    if(f.k!=='year')guess=guess||similar(v,all);
+    if(!guess)return pick(f,v);
+    const yes=el('button','',`Да, «${guess}»`),no=el('button','',`Нет, создать «${v}»`);
+    yes.type=no.type='button';yes.onclick=()=>pick(f,guess);no.onclick=()=>pick(f,v);
+    hint.append(`Может быть, вы имели в виду «${guess}»? `,yes,' ',no);
+  };
+  box.replaceChildren(el('legend','',f.title),chips,adder);
+}
+for(const f of fields){const box=el('fieldset');box.id='pick-'+f.k;$('pickers').append(box)}
+
+function openForm(a){
+  editing=a||null;armed=false;$('f').reset();$('fstatus').textContent='';
+  $('ftitle').textContent=a?'Изменить подписи':'Новые рисунки';
+  $('filesL').hidden=!!a;$('files').required=!a;$('nameL').hidden=!a;$('del').hidden=!a;$('del').textContent='Удалить рисунок';
+  if(a){$('name').value=a.name||'';}
+  sel={year:new Set(a?[a.year]:[]),uni:new Set(a?[a.universe]:[]),chars:new Set(a?.chars||[]),pairs:new Set(a?.pairs||[])};
+  fields.forEach(drawPicker);
+  $('form').showModal();
+}
+$('addBtn').onclick=()=>openForm();
+$('cancel').onclick=()=>{if(!busy)$('form').close()};
+$('form').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+async function shrink(file){
+  if(file.type==='image/gif')return file;
+  const bmp=await createImageBitmap(file),k=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+  const c=el('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  const x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);
+  const to=t=>new Promise(r=>c.toBlob(r,t,.88));
+  let out=await to('image/webp');
+  if(!out||out.type!=='image/webp'){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);out=await to('image/jpeg')}
+  return out;
+}
+function setBusy(v){busy=v;for(const id of ['save','cancel','del'])$(id).disabled=v}
+$('f').onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  const data={year:[...sel.year][0]||'',universe:[...sel.uni][0]||'',chars:uniq([...sel.chars]),pairs:uniq([...sel.pairs])};
+  const st=$('fstatus');
+  if([...document.querySelectorAll('.adder:not([hidden]) input')].some(i=>i.value.trim())){st.textContent='Вы начали вводить новый вариант: нажмите «Создать» или очистите поле.';return}
+  if(!data.year||!data.universe){st.textContent='Выберите или создайте год и вселенную.';return}
+  setBusy(true);
+  if(editing){
+    try{await db.doc('arts/'+editing.id).update({...data,name:$('name').value.trim()});$('form').close()}
+    catch(err){st.textContent='Не получилось сохранить. Попробуйте ещё раз.'}
+  }else{
+    const files=[...$('files').files],failed=[];let done=0;
+    for(const file of files){
+      st.textContent=`Загружаю ${done+failed.length+1} из ${files.length}: ${file.name}`;
+      let up=null;
+      try{
+        up=await assets.upload(await shrink(file));
+        await db.collection('arts').doc(crypto.randomUUID()).set({...data,name:'',asset:up.id,created:Date.now()});
+        done++;
+      }catch(err){failed.push(file.name);if(up)assets.delete(up.id).catch(()=>{})}
+    }
+    $('files').value='';
+    st.textContent=`Добавлено: ${done}.`+(failed.length?` Не загрузились: ${failed.join(', ')}. Проверьте формат (JPG, PNG, WebP, GIF) и выберите их снова.`:' Можно выбрать следующую пачку.');
+  }
+  setBusy(false);
+};
+$('del').onclick=async()=>{
+  if(!armed){armed=true;$('del').textContent='Точно удалить? Нажмите ещё раз';return}
+  const a=editing;setBusy(true);
+  try{await db.doc('arts/'+a.id).delete();$('form').close();await assets.delete(a.asset)}
+  catch(err){$('fstatus').textContent='Не получилось удалить полностью.';$('status').textContent=$('fstatus').textContent}
+  setBusy(false);
+};
+
+for(let i=0;i<128;i++){
+  const b=el('i');
+  b.style.left=(i*30+15)+'px';b.style.top=([11,19,19,11][i%4]+2)+'px';
+  b.style.setProperty('--c',['#ffd36b','#ff7a90','#7fe0c3','#8fb8ff'][i%4]);
+  b.style.animationDelay=-(i*7%12)/5+'s';
+  $('garland').append(b);
+}
+// ---------- Хранилище редактора (в браузере этого компьютера) ----------
+const urls={},blobs={};let docs={},idb=null,listener=null;
+const srcOf=n=>EDITOR?urls[n]:'img/'+encodeURIComponent(n);
+const done=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=(name,mode='readonly')=>idb.transaction(name,mode).objectStore(name);
+async function keep(name,key,value){if(idb)await done(value===undefined?store(name,'readwrite').delete(key):store(name,'readwrite').put(value,key))}
+function addBlob(n,b){if(urls[n])URL.revokeObjectURL(urls[n]);blobs[n]=b;urls[n]=URL.createObjectURL(b)}
+function emit(){listener?.({docs:Object.entries(docs).map(([id,d])=>({id,data:()=>d}))})}
+async function put(id,d){await keep('docs',id,d);docs[id]=d;emit()}
+const docRef=id=>({set:d=>put(id,d),update:d=>put(id,{...docs[id],...d}),delete:async()=>{await keep('docs',id);delete docs[id];emit()}});
+const localDb={collection:()=>({doc:docRef,onSnapshot:f=>{listener=f;emit()}}),doc:p=>docRef(p.split('/')[1])};
+const localAssets={
+  upload:async b=>{const id=crypto.randomUUID()+'.'+(b.type.split('/')[1]||'jpg');await keep('blobs',id,b);addBlob(id,b);return{id}},
+  delete:async id=>{await keep('blobs',id);delete blobs[id]}
+};
+
+// ---------- ZIP без сжатия ----------
+const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+function crc32(u){let c=~0;for(const x of u)c=crcTable[(c^x)&255]^(c>>>8);return(~c)>>>0}
+function head(size,fields){const v=new DataView(new ArrayBuffer(size));let o=0;for(const [n,x] of fields){n===2?v.setUint16(o,x,true):v.setUint32(o,x,true);o+=n}return v.buffer}
+async function makeZip(files){
+  const parts=[],central=[];let offset=0;
+  for(const [name,blob] of files){
+    const n=new TextEncoder().encode(name),data=new Uint8Array(await blob.arrayBuffer()),crc=crc32(data),len=data.length;
+    const common=[[2,20],[2,0x800],[2,0],[2,0],[2,33],[4,crc],[4,len],[4,len],[2,n.length],[2,0]];
+    parts.push(head(30,[[4,0x04034b50],...common]),n,data);
+    central.push(head(46,[[4,0x02014b50],[2,20],...common,[2,0],[2,0],[2,0],[4,0],[4,offset]]),n);
+    offset+=30+n.length+len;
+  }
+  const size=central.reduce((t,p)=>t+p.byteLength,0);
+  return new Blob([...parts,...central,head(22,[[4,0x06054b50],[2,0],[2,0],[2,files.length],[2,files.length],[4,size],[4,offset],[2,0]])],{type:'application/zip'});
+}
+async function readZip(file){
+  const buf=await file.arrayBuffer(),v=new DataView(buf),out={};let o=0;
+  while(o+30<=buf.byteLength&&v.getUint32(o,true)===0x04034b50){
+    if(v.getUint16(o+8,true)!==0)throw new Error('compressed');
+    const len=v.getUint32(o+18,true),n=v.getUint16(o+26,true),start=o+30+n+v.getUint16(o+28,true);
+    out[new TextDecoder().decode(new Uint8Array(buf,o+30,n))]=buf.slice(start,start+len);
+    o=start+len;
+  }
+  return out;
+}
+$('exportBtn').onclick=async()=>{
+  const items=Object.entries(docs);
+  if(!items.length){$('status').textContent='Сначала добавьте хотя бы один рисунок.';return}
+  const page=SOURCE.replace('const EDITOR='+'true;','const EDITOR='+'false;');
+  const data='window.ARTS='+JSON.stringify(items.map(([id,d])=>({...d,id})))+';';
+  const files=[['index.html',new Blob([page])],['data.js',new Blob([data])],...items.map(([,d])=>['img/'+d.asset,blobs[d.asset]])];
+  const link=el('a');link.href=URL.createObjectURL(await makeZip(files));link.download='artbook-site.zip';link.click();
+  $('status').textContent=`Архив скачан: рисунков в нём ${items.length}. Сохраните его как резервную копию.`;
+};
+$('importBtn').onclick=()=>$('zipIn').click();
+$('zipIn').onchange=async()=>{
+  const file=$('zipIn').files[0];$('zipIn').value='';if(!file)return;
+  try{
+    const z=await readZip(file);
+    const items=JSON.parse(new TextDecoder().decode(z['data.js']).replace(/^window\.ARTS=/,'').replace(/;$/,''));
+    let n=0;
+    for(const {id,...d} of items){
+      const raw=z['img/'+d.asset];if(!raw)continue;
+      const b=new Blob([raw],{type:'image/'+d.asset.split('.').pop()});
+      await keep('blobs',d.asset,b);addBlob(d.asset,b);await put(id,d);n++;
+    }
+    $('status').textContent=`Из архива открыто рисунков: ${n}.`;
+  }catch(e){$('status').textContent='Не получилось открыть. Нужен архив artbook-site.zip, скачанный из редактора, без перепаковки.'}
+};
+
+(async()=>{
+  fillFilters();apply();
+  if(!EDITOR){
+    arts=window.ARTS||[];loaded=true;fillFilters();apply();
+    $('form').remove();
+    return;
+  }
+  try{
+    const open=indexedDB.open('daka-artbook',1);
+    open.onupgradeneeded=()=>{open.result.createObjectStore('docs');open.result.createObjectStore('blobs')};
+    idb=await done(open);
+    const all=async name=>{const s=store(name);const [k,v]=await Promise.all([done(s.getAllKeys()),done(s.getAll())]);return k.map((key,i)=>[key,v[i]])};
+    const [b,d]=await Promise.all([all('blobs'),all('docs')]);
+    b.forEach(([n,x])=>addBlob(n,x));docs=Object.fromEntries(d);
+  }catch(e){idb=null;$('status').textContent='Браузер не сохраняет черновик: перед закрытием обязательно нажмите «Скачать сайт».'}
+  db=localDb;assets=localAssets;canEdit=true;loaded=true;
+  for(const id of ['addBtn','exportBtn','importBtn'])$(id).hidden=false;
+  db.collection('arts').onSnapshot(s=>{arts=s.docs.map(d=>({...d.data(),id:d.id}));fillFilters();apply()});
+})();
+</script></body></html>
