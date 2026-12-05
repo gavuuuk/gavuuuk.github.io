@@ -111,9 +111,11 @@ const uniq=a=>[...new Set(a)].sort((x,y)=>String(x).localeCompare(String(y),'ru'
 const normPair=s=>s.split(/\s*[×\/]\s*|\s+[xXхХ]\s+/).map(x=>x.trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ru')).join(' × ');
 const filters=[['fy','Все годы',a=>[a.year]],['fu','Все вселенные',a=>[a.universe]],['fc','Все персонажи',a=>a.chars||[]],['fp','Все пейринги',a=>a.pairs||[]]];
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+// Персонажи и пейринги выбранной вселенной (по уже подписанным рисункам)
+const inUniverse=(u,get)=>uniq(arts.filter(a=>!u||a.universe===u).flatMap(get));
 function fillFilters(){
   for(const [id,all,get] of filters){
-    const s=$(id),old=s.value,vals=uniq(arts.flatMap(get));
+    const s=$(id),old=s.value,vals=id==='fc'||id==='fp'?inUniverse($('fu').value,get):uniq(arts.flatMap(get));
     s.replaceChildren(new Option(all,''),...vals.map(v=>new Option(v,v)));
     s.value=vals.includes(old)?old:'';
   }
@@ -182,7 +184,7 @@ document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'
 let sx=null;
 $('book').addEventListener('pointerdown',e=>sx=e.clientX);
 $('book').addEventListener('pointerup',e=>{if(sx!=null&&Math.abs(e.clientX-sx)>50)turn(e.clientX<sx?1:-1);sx=null});
-for(const [id] of filters)$(id).onchange=()=>{pos=0;apply()};
+for(const [id] of filters)$(id).onchange=()=>{if(id==='fu')fillFilters();pos=0;apply()};
 matchMedia('(max-width:700px)').addEventListener('change',()=>render());
 $('zoom').onclick=()=>$('zoom').close();
 
@@ -205,15 +207,31 @@ function distance(a,b){
   return d[a.length][b.length];
 }
 const similar=(v,all)=>all.find(x=>distance(norm(v),norm(x))<=(v.length>6?2:v.length>2?1:0));
+// Что предлагать в форме: всё из выбранной вселенной и то, что ещё ни к одной не привязано
+function offered(f){
+  const u=[...sel.uni][0];
+  if(f.one||!u)return uniq([...existing(f),...sel[f.k]]);
+  return uniq([...inUniverse(u,filters[f.i][2]),...sel[f.k]]);
+}
+// После смены вселенной снимаем отметки с тех, кто есть только в других
+function universeChanged(){
+  const u=[...sel.uni][0];
+  for(const f of fields.slice(2)){
+    const here=inUniverse(u,filters[f.i][2]),known=existing(f);
+    if(u)for(const v of [...sel[f.k]])if(known.includes(v)&&!here.includes(v))sel[f.k].delete(v);
+    drawPicker(f);
+  }
+}
 function pick(f,v){
   if(f.one)sel[f.k].clear();
   sel[f.k].add(v);drawPicker(f);
+  if(f.k==='uni')universeChanged();
 }
 function drawPicker(f){
   const box=$('pick-'+f.k),chips=el('div','chips'),adder=el('div','row adder'),hint=el('div','hint');
-  for(const v of uniq([...existing(f),...sel[f.k]])){
+  for(const v of offered(f)){
     const b=el('button','',v);b.type='button';b.setAttribute('aria-pressed',sel[f.k].has(v));
-    b.onclick=()=>{if(sel[f.k].has(v))sel[f.k].delete(v);else{if(f.one)sel[f.k].clear();sel[f.k].add(v)}drawPicker(f)};
+    b.onclick=()=>{if(sel[f.k].has(v))sel[f.k].delete(v);else{if(f.one)sel[f.k].clear();sel[f.k].add(v)}drawPicker(f);if(f.k==='uni')universeChanged()};
     chips.append(b);
   }
   const plus=el('button','new',f.add);plus.type='button';chips.append(plus);
